@@ -332,6 +332,19 @@ addEventListener('message',e=>{const m=e.data;if(m&&m.rc===1&&m.t==='print'){
 addEventListener('message',e=>{const m=e.data;if(m&&m.rc===1&&m.ok===false)toast('Ese botón no está disponible en este momento')});
 function press(sel){send(cur.id,{t:'click',sel:sel,n:++seq})}
 function applyHide(id){const c=CFG.find(x=>x.id===id);if(!c.hide)return;const on=!$('#hideorig')||$('#hideorig').checked;send(id,{t:'hide',css:on?c.hide:''})}
+const NUEVO_SEL={rolado:'#btnNuevo',laser:'#hnew',recibo:'button[onclick^="nuevo("]'};
+function nuevoFormato(id){
+  const w=frame(id).contentWindow,sel=NUEVO_SEL[id];
+  if(!w||!w.document){toast('Abre primero el documento');return}
+  const btn=w.document.querySelector(sel);
+  if(!btn){toast('No se encontró el botón Nuevo de este formato');return}
+  if(!confirm('¿Crear un formato nuevo en blanco? Se borrará lo escrito en este formato.'))return;
+  const oc=w.confirm;w.confirm=()=>true;
+  try{btn.click()}finally{w.confirm=oc}
+  try{localStorage.removeItem('me_folio')}catch(e){}
+  const g=$('#globalFolio');if(g){g.value='';g.focus()}
+  toast('Formato nuevo listo. Captura el N.º de cotización para rellenarlo');
+}
 function show(id){
   const bz=$('#buscar');if(bz)bz.classList.remove('on');const cz=$('#consulta');if(cz)cz.classList.remove('on');const pz=$('#pagos');if(pz)pz.classList.remove('on');
   cur=CFG.find(c=>c.id===id);
@@ -343,6 +356,7 @@ function show(id){
   const bar=document.createElement('div');bar.className='topaction';
   const fol=document.createElement('div');fol.className='folioBox';fol.innerHTML='<span>N.º de cotización / folio:</span><input id="globalFolio" type="text" placeholder="Captura el número">';bar.appendChild(fol);
   const save=document.createElement('button');save.className='b main';save.textContent='💾 Guardar PDF en la carpeta';save.onclick=()=>saveCurrentPdf();bar.appendChild(save);
+  if(NUEVO_SEL[id]){const nv=document.createElement('button');nv.className='b';nv.textContent='🆕 Nuevo';nv.title='Empezar un formato nuevo en blanco';nv.onclick=()=>nuevoFormato(id);bar.appendChild(nv)}
   if(['rolado','laser','recibo'].includes(id)){const pr=document.createElement('button');pr.className='b main';pr.textContent='🖨 Imprimir';pr.onclick=()=>{const w=frame(id).contentWindow;if(!w){toast('Abre primero el documento');return}rcPrint(w)};bar.appendChild(pr)}
   const folder=document.createElement('button');folder.className='b';folder.textContent='📁 Ligar carpeta';folder.onclick=()=>linkFolder(cur.id);bar.appendChild(folder);
   const folderStatus=document.createElement('span');folderStatus.className='folder-status';folderStatus.id='folderStatus';folderStatus.textContent='Sin carpeta ligada';bar.appendChild(folderStatus);
